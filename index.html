@@ -39,6 +39,18 @@
   .tips li { margin:8px 0 0 18px; }
   .donate { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-top:12px; }
   .mock { font-size:.75rem; color:#66717d; }
+  .modal { position:fixed; inset:0; background:rgba(28,39,51,.55); display:none; align-items:center; justify-content:center; z-index:50; padding:16px; }
+  .modal.open { display:flex; }
+  .checkout { background:#fff; border-radius:14px; max-width:380px; width:100%; padding:22px; position:relative; }
+  .checkout .x { position:absolute; top:10px; right:14px; cursor:pointer; font-size:1.2rem; color:#66717d; background:none; border:0; }
+  .stripe { font-weight:700; font-style:italic; color:#635bff; }
+  .testbadge { display:inline-block; background:#fff3cd; color:#8a6d00; border:1px dashed #d9a014; border-radius:6px; font-size:.7rem; padding:2px 8px; font-weight:700; letter-spacing:.5px; margin-left:8px; vertical-align:middle; }
+  .checkout label { font-size:.8rem; font-weight:600; color:#66717d; display:block; margin:12px 0 4px; }
+  .checkout input { width:100%; border:1px solid #d5dce3; border-radius:8px; padding:10px 12px; font-size:1rem; }
+  .checkout input:focus { outline:2px solid #635bff44; border-color:#635bff; }
+  .row2 { display:flex; gap:10px; }
+  .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#2e9e6b; color:#fff; padding:12px 20px; border-radius:10px; font-weight:600; opacity:0; transition:opacity .4s; z-index:60; }
+  .toast.show { opacity:1; }
   footer { text-align:center; color:#66717d; font-size:.8rem; padding:26px 16px; line-height:1.6; }
   .priv { display:inline-block; background:#eef4f1; border-radius:8px; padding:4px 12px; color:#2e6b4f; font-weight:600; font-size:.8rem; }
 </style>
@@ -82,6 +94,21 @@
       <span class="mock" data-t="donateMock">Stripe <b>test mode</b> — no real charge (demo)</span>
     </div>
   </div>
+  <div class="modal" id="checkoutModal">
+    <div class="checkout">
+      <button class="x" id="closeCheckout" aria-label="close">×</button>
+      <div><span class="stripe">stripe</span><span class="testbadge">TEST MODE</span></div>
+      <label data-c="amt">Amount</label><input id="cAmt" value="5.00" readonly style="background:#f4f6f8">
+      <label data-c="email">Email</label><input id="cEmail" type="email" placeholder="adopter@example.org">
+      <label data-c="card">Card number</label><input id="cCard" inputmode="numeric" placeholder="4242 4242 4242 4242" autocomplete="cc-number">
+      <div class="row2">
+        <div style="flex:1"><label data-c="exp">Expiry</label><input id="cExp" placeholder="12 / 34" style="width:100%"></div>
+        <div style="flex:1"><label data-c="cvc">CVC</label><input id="cCvc" inputmode="numeric" placeholder="123" style="width:100%"></div>
+      </div>
+      <button class="btn" id="payBtn" style="width:100%;margin-top:16px" data-c="pay">Pay $5.00</button>
+      <div class="mock" style="margin-top:10px;text-align:center" data-c="mocknote">No real charge — card 4242… passes in test mode</div>
+    </div>
+  </div>
 </main>
 <footer>
   <span class="priv" data-t="priv">🔒 100% in-browser — no upload, no server</span><br>
@@ -107,7 +134,10 @@ const T = {
          "Blur":"It's soft/blurry: more light and a steady hand (or tap to focus).",
          "Info":"Remove text, borders and watermarks — they lower adoption appeal.",
          "Collage":"Collages confuse the score — submit a single clean photo." },
-  alert:"Demo: this would open Stripe Checkout in test mode.\nNo real payment is processed.",
+  c_amt:"Amount", c_email:"Email", c_card:"Card number", c_exp:"Expiry", c_cvc:"CVC",
+  c_pay:"Pay $5.00", c_mocknote:"No real charge — card 4242… passes in test mode",
+  c_paywait:"Processing…", c_toast:"Thank you! 🐾 (test-mode donation registered)",
+  c_emailph:"adopter@example.org",
  },
  pt:{
   status_load:"Carregando modelo…", status_ready:(n)=>`Modelo pronto (${n} threads).`,
@@ -122,7 +152,10 @@ const T = {
          "Blur":"Está tremido/desfocado: mais luz e apoio firme (ou toque para focar).",
          "Info":"Remova textos, molduras e marcas d'água — reduzem o apelo de adoção.",
          "Collage":"Colagens confundem o score — envie uma foto única e limpa." },
-  alert:"Demo: aqui abriria o Stripe Checkout em modo teste.\nNenhum pagamento real é processado.",
+  c_amt:"Valor", c_email:"E-mail", c_card:"Número do cartão", c_exp:"Validade", c_cvc:"CVC",
+  c_pay:"Pagar $5,00", c_mocknote:"Nenhuma cobrança real — cartão 4242… passa no modo teste",
+  c_paywait:"Processando…", c_toast:"Obrigado! 🐾 (doação test-mode registrada)",
+  c_emailph:"adotante@example.org",
  }
 };
 const STATIC = {
@@ -134,7 +167,7 @@ const STATIC = {
       foot2:"CV: RMSE 19.5 · flag AUC 0.91 · demo for the <i>AI Fur Good</i> competition (Kaggle)" },
  pt:{ tagline:"Um bom retrato aumenta as chances de adoção. Veja o score da foto do pet e como melhorá-lo — tudo calculado no seu navegador.",
       drop1:"Arraste a foto do pet aqui", drop2:"(ou toque para escolher / tirar foto)", drop3:"JPG ou PNG — a imagem nunca sai do seu dispositivo",
-      go:"Analisar foto", donateTitle:"Gostou do resultado? Transforme boas fotos em boas causas.", donateBtn:"Doar R$ 20",
+      go:"Analisar foto", donateTitle:"Gostou do resultado? Transforme boas fotos em boas causas.", donateBtn:"Doar $5",
       donateMock:"Stripe <b>modo teste</b> — nenhum valor real é cobrado (demo)",
       priv:"🔒 100% no navegador — sem upload, sem servidor",
       foot2:"CV: RMSE 19,5 · flagAUC 0,91 · demo para a competição <i>AI Fur Good</i> (Kaggle)" },
@@ -147,6 +180,10 @@ function setLang(l){
   LANG=l; document.documentElement.lang = (l==="pt"?"pt-BR":"en");
   $("langEn").classList.toggle("on", l==="en"); $("langPt").classList.toggle("on", l==="pt");
   document.querySelectorAll("[data-t]").forEach(el=>{ el.innerHTML = STATIC[l][el.dataset.t] ?? el.innerHTML; });
+  const C={en:["Amount","Email","Card number","Expiry","CVC","Pay $5.00","No real charge — card 4242… passes in test mode","adopter@example.org","shelter dashboard"],
+           pt:["Valor","E-mail","Número do cartão","Validade","CVC","Pagar R$ 20,00","Nenhuma cobrança real — cartão 4242… passa no modo teste","adotante@example.org","dashboard do abrigo"]}[l];
+  document.querySelectorAll("[data-c]").forEach((el,i)=>{ if(C[i]) el.textContent=el.placeholder??null, (el.tagName==="INPUT"? el.placeholder=C[i] : el.textContent=C[i]); });
+  const dl=$("dashLink"); if(dl) dl.textContent="📊 "+C[8]+" →";
 }
 $("langEn").onclick=()=>setLang("en");
 $("langPt").onclick=()=>setLang("pt");
@@ -227,10 +264,30 @@ function render(score, logits, dt){
   else { const li=document.createElement("li"); li.textContent=L.tip_nothing; tl.appendChild(li); }
   $("status").textContent=L.status_done(dt);
 }
-$("donate").onclick = () => {
-  // Stripe test-mode placeholder: replace with hosted checkout link (test keys) before judging
-  alert(T[LANG].alert);
+// ---- mock Stripe Checkout (test mode). To go live: create a Payment Link in the
+// Stripe dashboard (test keys) and swap this for a redirect — zero server needed.
+$("donate").onclick = ()=>$("checkoutModal").classList.add("open");
+$("closeCheckout").onclick = ()=>$("checkoutModal").classList.remove("open");
+$("checkoutModal").onclick = e=>{ if(e.target.id==="checkoutModal") e.target.classList.remove("open"); };
+$("payBtn").onclick = () => {
+  const b=$("payBtn"), L=T[LANG];
+  b.disabled=true; b.textContent=L.c_paywait;
+  setTimeout(()=>{
+    b.disabled=false; b.textContent=L.c_pay;
+    $("checkoutModal").classList.remove("open");
+    // record test-mode donation for the shelter dashboard
+    try{
+      const rec={ts:Date.now(), amount:5, score:parseFloat($("score").textContent)||null,
+                 flags:[...(document.querySelectorAll("#flags .flag"))].map(f=>f.querySelector(".nm").textContent)};
+      const all=JSON.parse(localStorage.getItem("rb_donations")||"[]"); all.push(rec);
+      localStorage.setItem("rb_donations", JSON.stringify(all));
+    }catch(e){}
+    const t=$("toast"); t.textContent=L.c_toast; t.classList.add("show");
+    setTimeout(()=>t.classList.remove("show"), 3500);
+  }, 1200);
 };
 </script>
+  <div class="toast" id="toast"></div>
+<div style="text-align:center;margin:8px 0 20px"><a style="color:#66717d;font-size:.85rem" href="dashboard.html" id="dashLink">📊 shelter dashboard →</a></div>
 </body>
 </html>

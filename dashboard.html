@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rescue-boost — shelter dashboard (demo)</title>
+<style>
+  :root { --ink:#1c2733; --acc:#e86a33; --ok:#2e9e6b; --bg:#f7f5f1; }
+  * { box-sizing:border-box; margin:0; }
+  body { font-family:-apple-system,'Segoe UI',Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:linear-gradient(135deg,#20303f,#2d455c); color:#fff; padding:22px 20px; text-align:center; }
+  header h1 { font-size:1.3rem; }
+  header p { opacity:.85; font-size:.85rem; margin-top:4px; }
+  main { max-width:860px; margin:0 auto; padding:24px 16px; }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:18px; }
+  .stat { background:#fff; border-radius:12px; padding:16px; box-shadow:0 2px 10px rgba(28,39,51,.07); }
+  .stat .v { font-size:1.7rem; font-weight:800; }
+  .stat .l { font-size:.78rem; color:#66717d; font-weight:600; text-transform:uppercase; letter-spacing:.5px; }
+  .card { background:#fff; border-radius:14px; box-shadow:0 2px 10px rgba(28,39,51,.07); padding:20px; margin-bottom:18px; }
+  .lang { position:absolute; top:14px; right:16px; }
+  .lang button { background:rgba(255,255,255,.15); color:#fff; border:1px solid rgba(255,255,255,.4); border-radius:8px; padding:4px 10px; cursor:pointer; font-size:.8rem; }
+  .lang button.on { background:#fff; color:#20303f; font-weight:700; }
+  h2 { font-size:1rem; margin-bottom:10px; }
+  table { width:100%; border-collapse:collapse; font-size:.88rem; }
+  th { text-align:left; color:#66717d; font-size:.75rem; text-transform:uppercase; padding:6px 8px; border-bottom:1px solid #e4e0da; }
+  td { padding:8px; border-bottom:1px solid #f0ede8; }
+  .hist { display:flex; gap:4px; align-items:flex-end; height:90px; }
+  .hist>div { flex:1; background:linear-gradient(180deg,#e86a33,#d9a014); border-radius:4px 4px 0 0; min-height:2px; }
+  .hist-x { display:flex; font-size:.65rem; color:#66717d; margin-top:4px; }
+  .hist-x>div { flex:1; text-align:center; }
+  .mock { font-size:.75rem; color:#66717d; }
+  .empty { color:#66717d; padding:20px 0; text-align:center; }
+  .clear { background:none; border:1px solid #d5dce3; border-radius:8px; padding:8px 14px; cursor:pointer; font-size:.8rem; color:#66717d; }
+  footer { text-align:center; color:#66717d; font-size:.8rem; padding:20px; }
+  a.btn2 { display:inline-block; margin-top:8px; color:var(--acc); font-weight:600; text-decoration:none; }
+</style>
+</head>
+<body>
+<header style="position:relative">
+  <div class="lang"><button id="langEn" class="on">EN</button> <button id="langPt">PT</button></div>
+  <h1>📊 Rescue-boost — shelter dashboard</h1>
+  <p data-t="sub">Donations driven by the photo tool · local demo data</p>
+</header>
+<main>
+  <div class="stats">
+    <div class="stat"><div class="v" id="sTotal">$0</div><div class="l" data-t="l1">Donations</div></div>
+    <div class="stat"><div class="v" id="sCount">0</div><div class="l" data-t="l2">Count</div></div>
+    <div class="stat"><div class="v" id="sAvg">–</div><div class="l" data-t="l3">Avg photo score</div></div>
+    <div class="stat"><div class="v" id="sImp">–</div><div class="l" data-t="l4">Upgraded photos</div></div>
+  </div>
+  <div class="card">
+    <h2 data-t="h1">Donations over time</h2>
+    <div class="hist" id="hist"></div>
+    <div class="hist-x"><div data-t="w1">older</div><div></div><div></div><div data-t="w2">now</div></div>
+  </div>
+  <div class="card">
+    <h2 data-t="h2">Last donations</h2>
+    <table><thead><tr><th data-t="c1">When</th><th data-t="c2">Photo score</th><th data-t="c3">Flags on</th><th data-t="c4">Amount</th></tr></thead>
+    <tbody id="rows"></tbody></table>
+    <div class="empty" id="empty" data-t="empty">No donations yet — analyze a photo and complete a test checkout on the tool page.</div>
+    <a class="btn2" href="index.html" data-t="back">← back to the photo tool</a>
+    <button class="clear" id="seed" data-t="seed" style="float:right">seed demo data</button>
+    <button class="clear" id="wipe" data-t="wipe" style="float:right;margin-right:8px">clear</button>
+  </div>
+</main>
+<footer><span data-t="foot">Demo only: records live in this browser's localStorage — nothing is sent anywhere.</span></footer>
+<script>
+const T={
+ en:{sub:"Donations driven by the photo tool · local demo data", l1:"Donations", l2:"Count", l3:"Avg photo score", l4:"Upgraded photos",
+     w1:"older", w2:"now", h1:"Donations over time", h2:"Last donations", c1:"When", c2:"Photo score", c3:"Flags on", c4:"Amount",
+     empty:"No donations yet — analyze a photo and complete a test checkout on the tool page.", back:"← back to the photo tool",
+     seed:"seed demo data", wipe:"clear",
+     foot:"Demo only: records live in this browser's localStorage — nothing is sent anywhere."},
+ pt:{sub:"Doações geradas pela ferramenta de fotos · dados locais de demo", l1:"Doações", l2:"Total", l3:"Score médio", l4:"Fotos melhoradas",
+     w1:"antigo", w2:"agora", h1:"Doações ao longo do tempo", h2:"Últimas doações", c1:"Quando", c2:"Score da foto", c3:"Flags ativas", c4:"Valor",
+     empty:"Ainda sem doações — analise uma foto e conclua um checkout de teste na página da ferramenta.", back:"← voltar à ferramenta",
+     seed:"gerar dados demo", wipe:"limpar",
+     foot:"Apenas demo: os registros ficam no localStorage deste navegador — nada é enviado a lugar algum."}
+};
+const S={
+ en:{sub:"Donations driven by the photo tool · local demo data", l1:"Donations", l2:"Count", l3:"Avg photo score", l4:"Upgraded photos",
+     w1:"older", w2:"now", h1:"Donations over time", h2:"Last donations", c1:"When", c2:"Photo score", c3:"Flags on", c4:"Amount",
+     empty:"No donations yet — analyze a photo and complete a test checkout on the tool page.", back:"← back to the photo tool",
+     seed:"seed demo data", wipe:"clear", foot:"Demo only: records live in this browser's localStorage — nothing is sent anywhere."},
+ pt:{sub:"Doações geradas pela ferramenta de fotos · dados locais de demo", l1:"Doações", l2:"Total", l3:"Score médio", l4:"Fotos melhoradas",
+     w1:"antigo", w2:"agora", h1:"Doações ao longo do tempo", h2:"Últimas doações", c1:"Quando", c2:"Score da foto", c3:"Flags ativas", c4:"Valor",
+     empty:"Ainda sem doações — analise uma foto e conclua um checkout de teste na página da ferramenta.", back:"← voltar à ferramenta",
+     seed:"gerar dados demo", wipe:"limpar", foot:"Apenas demo: os registros ficam no localStorage deste navegador — nada é enviado a lugar algum."}};
+const $=id=>document.getElementById(id);
+let LANG="en";
+function setLang(l){
+  LANG=l; document.documentElement.lang=(l==="pt"?"pt-BR":"en");
+  $("langEn").classList.toggle("on",l==="en"); $("langPt").classList.toggle("on",l==="pt");
+  document.querySelectorAll("[data-t]").forEach(el=>{ el.innerHTML=S[l][el.dataset.t]; });
+  render();
+}
+$("langEn").onclick=()=>setLang("en"); $("langPt").onclick=()=>setLang("pt");
+const DON=()=>JSON.parse(localStorage.getItem("rb_donations")||"[]");
+const IMPROVE_FLAGS=["Eyes","Face","Occlusion","Blur","Info","Collage"];
+function fmt(ts){ return new Date(ts).toLocaleString(LANG==="pt"?"pt-BR":"en-US",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}); }
+function render(){
+  const d=DON().slice().sort((a,b)=>b.ts-a.ts);
+  $("empty").style.display=d.length?"none":"block";
+  $("rows").innerHTML=d.slice(0,12).map(r=>`<tr><td>${fmt(r.ts)}</td><td>${r.score==null?"–":r.score}</td>
+    <td style="font-size:.75rem">${(r.flags||[]).filter(f=>IMPROVE_FLAGS.includes(f)).slice(0,3).join(", ")||"–"}</td>
+    <td>$${r.amount}</td></tr>`).join("");
+  const total=d.reduce((s,r)=>s+r.amount,0), cnt=d.length;
+  const avg=d.filter(r=>r.score!=null);
+  $("sTotal").textContent="$"+total; $("sCount").textContent=cnt;
+  $("sAvg").textContent=avg.length?(avg.reduce((s,r)=>s+r.score,0)/avg.length).toFixed(0):"–";
+  $("sImp").textContent=avg.length?avg.filter(r=>(r.flags||[]).some(f=>IMPROVE_FLAGS.includes(f))).length:"–";
+  // 8-bucket time histogram
+  const now=Date.now(), wk=7*86400e3, h=new Array(8).fill(0);
+  d.forEach(r=>{ const age=(now-r.ts)/wk; if(age>=0&&age<8) h[7-Math.floor(age)]++; });
+  const mx=Math.max(1,...h);
+  $("hist").innerHTML=h.map(v=>`<div style="height:${Math.max(3,v/mx*100)}%" title="${v}"></div>`).join("");
+}
+$("seed").onclick=()=>{ const a=DON();
+  const fl=["Face","Near","Blur","Eyes","Occlusion","Collage","Info","Group","Action"];
+  for(let i=0;i<9;i++){ const r=a.length? a[a.length-1].ts : Date.now();
+    a.push({ts:Date.now()-(9-i)*86400e3*Math.random()*0.9, amount:5, score:Math.round(20+Math.random()*70),
+            flags:fl.slice().sort(()=>Math.random()-.5).slice(0,4)}); }
+  localStorage.setItem("rb_donations",JSON.stringify(a)); render(); };
+$("wipe").onclick=()=>{ localStorage.removeItem("rb_donations"); render(); };
+setLang("en");
+</script>
+</body>
+</html>
