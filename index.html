@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rescue-boost — fotos que aumentam a chance de adoção</title>
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
+<style>
+  :root { --ink:#1c2733; --acc:#e86a33; --ok:#2e9e6b; --warn:#d9a014; --bg:#f7f5f1; }
+  * { box-sizing:border-box; margin:0; }
+  body { font-family:-apple-system,'Segoe UI',Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:linear-gradient(135deg,#20303f,#2d455c); color:#fff; padding:28px 20px; text-align:center; }
+  header h1 { font-size:1.7rem; letter-spacing:.5px; }
+  header p { opacity:.85; margin-top:6px; font-size:.95rem; }
+  main { max-width:820px; margin:0 auto; padding:24px 16px; }
+  .card { background:#fff; border-radius:14px; box-shadow:0 2px 14px rgba(28,39,51,.08); padding:22px; margin-bottom:18px; }
+  .drop { border:2.5px dashed #c3ccd6; border-radius:12px; padding:34px 16px; text-align:center; cursor:pointer; transition:.2s; }
+  .drop.hover, .drop:hover { border-color:var(--acc); background:#fdf3ee; }
+  .drop img { max-width:100%; max-height:280px; border-radius:8px; }
+  .drop .hint { color:#66717d; font-size:.9rem; margin-top:8px; }
+  .btn { background:var(--acc); color:#fff; border:0; border-radius:10px; padding:12px 22px; font-size:1rem; cursor:pointer; }
+  .btn:disabled { background:#b9b3ae; cursor:default; }
+  .status { font-size:.9rem; color:#66717d; margin-top:10px; min-height:1.2em; }
+  .score-row { display:flex; align-items:center; gap:22px; flex-wrap:wrap; }
+  .score-num { font-size:3.2rem; font-weight:800; color:var(--ink); }
+  .score-num small { font-size:1.1rem; font-weight:600; color:#66717d; }
+  .bar { flex:1; min-width:220px; height:14px; background:#e8e4de; border-radius:7px; overflow:hidden; }
+  .bar>div { height:100%; background:linear-gradient(90deg,#d9a014,#2e9e6b); width:0; transition:width 1s; }
+  .verdict { margin-top:10px; font-weight:600; }
+  .flags { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:10px; margin-top:16px; }
+  .flag { border:1px solid #e4e0da; border-radius:10px; padding:10px 12px; }
+  .flag .nm { font-size:.85rem; font-weight:600; }
+  .flag .cf { font-size:.78rem; color:#66717d; }
+  .flag.good { border-color:#bfe3d2; background:#f0faf4; }
+  .flag.bad  { border-color:#f0dcb4; background:#fdf8ea; }
+  .tips li { margin:8px 0 0 18px; }
+  .donate { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-top:12px; }
+  .mock { font-size:.75rem; color:#66717d; }
+  footer { text-align:center; color:#66717d; font-size:.8rem; padding:26px 16px; line-height:1.6; }
+  .priv { display:inline-block; background:#eef4f1; border-radius:8px; padding:4px 12px; color:#2e6b4f; font-weight:600; font-size:.8rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🐾 Rescue-boost</h1>
+  <p>Um bom retrato = mais adoções. Veja o score da foto do pet e como melhorá-lo — tudo calculado no seu navegador.</p>
+</header>
+<main>
+  <div class="card">
+    <div class="drop" id="drop">
+      <img id="preview" hidden alt="prévia">
+      <div id="dropLabel">
+        <strong>Arraste a foto do pet aqui</strong> (ou toque para escolher / tirar foto)
+        <div class="hint">JPG ou PNG — a imagem nunca sai do seu dispositivo</div>
+      </div>
+    </div>
+    <input type="file" id="file" accept="image/*" capture="environment" hidden>
+    <div style="margin-top:16px">
+      <button class="btn" id="go" disabled>Analisar foto</button>
+      <span class="status" id="status">Carregando modelo…</span>
+    </div>
+  </div>
+
+  <div class="card" id="resultCard" hidden>
+    <div class="score-row">
+      <div class="score-num"><span id="score">–</span><small>/100</small></div>
+      <div class="bar"><div id="fill"></div></div>
+    </div>
+    <div class="verdict" id="verdict"></div>
+    <div class="flags" id="flags"></div>
+    <ul class="tips" id="tips"></ul>
+  </div>
+
+  <div class="card" id="donateCard" hidden>
+    <strong>Gostou do resultado? Transforme boas fotos em boas causas.</strong>
+    <div class="donate">
+      <button class="btn" id="donate">Doar R$ 20</button>
+      <span class="mock">Stripe <b>modo teste</b> — nenhum valor real é cobrado (demo)</span>
+    </div>
+  </div>
+</main>
+<footer>
+  <span class="priv">🔒 100% no navegador — sem upload, sem servidor</span><br>
+  Rescue-boost · modelo EfficientNet-B0 multi-tarefa (19 MB, ONNX, opset 17) treinado no dataset PetFinder.my Pawpularity<br>
+  CV: RMSE 19,5 · flagAUC 0,91 · demo para a competição <i>AI Fur Good</i> (Kaggle)
+</footer>
+
+<script>
+// ---- flags in train.csv order (model contract, see e01-baseline NOTES.md) ----
+const FLAGS = [
+ ["Subject Focus","pet em destaque",1], ["Eyes","olhos visíveis",1], ["Face","rosto visível",1],
+ ["Near","primeiro plano",1], ["Action","em atividade",0], ["Accessory","com acessório",0],
+ ["Group","mais de um pet",0], ["Collage","colagem",0], ["Human","pessoa na foto",0],
+ ["Occlusion","parcialmente ocluído",-1], ["Info","texto/moldura",0], ["Blur","desfocada",-1],
+];
+const TIPS = {
+ "Eyes":"Aproxime-se e foque nos olhos — fotos com olhos visíveis engajam muito mais.",
+ "Face":"Enquadre o rosto do pet; prefira altura dele (não de cima).",
+ "Near":null,
+ "Occlusion":"Algo cobre parte do pet — livre o enquadramento de objetos.",
+ "Blur":"Está tremido/desfocado: mais luz e apoio firme (ou toque para focar).",
+ "Info":null,"Collage":null,
+};
+const MEAN=[0.485,0.456,0.406], STD=[0.229,0.224,0.225];
+let sess=null, curFile=null;
+
+const $=id=>document.getElementById(id);
+async function boot(){
+  try{
+    ort.env.wasm.numThreads = Math.min(navigator.hardwareConcurrency||2, 4);
+    sess = await ort.InferenceSession.create("photo_model.onnx", {executionProviders:["wasm"]});
+    $("status").textContent = "Modelo pronto ("+(navigator.hardwareConcurrency||2)+" threads).";
+  }catch(e){ $("status").textContent = "Falha ao carregar modelo: "+e; }
+}
+boot();
+
+$("drop").onclick = ()=>$("file").click();
+$("file").onchange = e => setFile(e.target.files[0]);
+["dragover","dragleave","drop"].forEach(ev=>$("drop").addEventListener(ev, e=>{
+  e.preventDefault(); $("drop").classList.toggle("hover", ev==="dragover");
+  if(ev==="drop") setFile(e.dataTransfer.files[0]);
+}));
+function setFile(f){
+  if(!f||!f.type.startsWith("image/")) return;
+  curFile=f;
+  const url=URL.createObjectURL(f);
+  $("preview").src=url; $("preview").hidden=false; $("dropLabel").hidden=true;
+  $("go").disabled=!sess;
+  $("status").textContent = sess? "Pronto para analisar." : "Modelo ainda carregando…";
+}
+function preprocess(img){
+  const c=document.createElement("canvas"); c.width=c.height=224;
+  const g=c.getContext("2d");
+  g.imageSmoothingEnabled=true; g.imageSmoothingQuality="high";
+  g.drawImage(img,0,0,224,224);
+  const d=g.getImageData(0,0,224,224).data;
+  const x=new Float32Array(3*224*224);
+  for(let i=0,p=0;i<d.length;i+=4,p++){
+    for(let ch=0;ch<3;ch++) x[ch*224*224+p] = (d[i+ch]/255 - MEAN[ch]) / STD[ch];
+  }
+  return new ort.Tensor("float32", x, [1,3,224,224]);
+}
+$("go").onclick = async ()=>{
+  if(!curFile||!sess) return;
+  $("go").disabled=true; $("status").textContent="Analisando…";
+  const img=new Image();
+  img.src=URL.createObjectURL(curFile);
+  await img.decode();
+  const t0=performance.now();
+  const {pawpularity, flags}=await sess.run({image:preprocess(img)});
+  const dt=(performance.now()-t0).toFixed(0);
+  const score=Math.max(0,Math.min(100,pawpularity.data[0]*100));
+  const logits=flags.data, sig=v=>1/(1+Math.exp(-v));
+  render(score, logits, dt);
+  $("go").disabled=false;
+};
+function render(score, logits, dt){
+  $("resultCard").hidden=false; $("donateCard").hidden=false;
+  $("score").textContent=score.toFixed(0);
+  $("fill").style.width=score+"%";
+  const v=$("verdict");
+  if(score>=60) v.textContent="Foto forte! Pronta pra página de adoção 🎉", v.style.color="var(--ok)";
+  else if(score>=35) v.textContent="Boa base — os toques abaixo podem levá-la ao próximo nível.", v.style.color="var(--warn)";
+  else v.textContent="Essa foto está escondendo o pet. Vale tirar outra com as dicas abaixo.", v.style.color="#c0392b";
+  const box=$("flags"); box.innerHTML=""; const tips=[];
+  FLAGS.forEach((F,i)=>{
+    const p=sig(logits[i]);
+    const el=document.createElement("div");
+    el.className="flag "+(F[2]>0?"good":F[2]<0?"bad":"");
+    el.innerHTML=`<div class="nm">${F[0]}</div><div class="cf">${F[1]} · ${(p*100).toFixed(0)}%</div>`;
+    box.appendChild(el);
+    if(F[2]>0 && p<0.35 && TIPS[F[0]]) tips.push(TIPS[F[0]]);
+    if(F[2]<0 && p>0.65 && TIPS[F[0]]) tips.push(TIPS[F[0]]);
+  });
+  if(logits.every(v=>Math.abs(v)<1e-6)) {} // no-op guard
+  const tl=$("tips"); tl.innerHTML="";
+  if(tips.length){ tips.forEach(t=>{const li=document.createElement("li");li.textContent=t;tl.appendChild(li);}); }
+  else { const li=document.createElement("li"); li.textContent="Nada crítico — composição equilibrada."; tl.appendChild(li); }
+  $("status").textContent=`Inferência concluída em ${dt} ms no navegador (WebAssembly).`;
+}
+$("donate").onclick = () => {
+  // Stripe test-mode placeholder: replace with hosted checkout link (test keys) before judging
+  alert("Demo: aqui abriria o Stripe Checkout em modo teste.\nNenhum pagamento real é processado.");
+};
+</script>
+</body>
+</html>
