@@ -173,6 +173,7 @@ const STATIC = {
       foot2:"CV: RMSE 19,5 · flagAUC 0,91 · demo para a competição <i>AI Fur Good</i> (Kaggle)" },
 };
 const MEAN=[0.485,0.456,0.406], STD=[0.229,0.224,0.225];
+let INP=224;
 let sess=null, curFile=null, LANG="en";
 
 const $=id=>document.getElementById(id);
@@ -193,7 +194,13 @@ async function boot(){
   const L=T[LANG];
   try{
     ort.env.wasm.numThreads = Math.min(navigator.hardwareConcurrency||2, 4);
-    sess = await ort.InferenceSession.create("photo_model.onnx", {executionProviders:["wasm"]});
+    try{
+      sess = await ort.InferenceSession.create("photo_model_fp16.onnx", {executionProviders:["wasm"]});
+      INP = 300;
+    }catch(e){
+      sess = await ort.InferenceSession.create("photo_model.onnx", {executionProviders:["wasm"]});
+      INP = 224;
+    }
     $("status").textContent = T[LANG].status_ready(navigator.hardwareConcurrency||2);
     $("go").disabled = !curFile;
   }catch(e){ $("status").textContent = "Model load failed: "+e; }
@@ -214,16 +221,16 @@ function setFile(f){
   $("status").textContent = sess? T[LANG].status_pick : T[LANG].status_wait;
 }
 function preprocess(img){
-  const c=document.createElement("canvas"); c.width=c.height=224;
+  const c=document.createElement("canvas"); c.width=c.height=INP;
   const g=c.getContext("2d");
   g.imageSmoothingEnabled=true; g.imageSmoothingQuality="high";
-  g.drawImage(img,0,0,224,224);
-  const d=g.getImageData(0,0,224,224).data;
-  const x=new Float32Array(3*224*224);
+  g.drawImage(img,0,0,INP,INP);
+  const d=g.getImageData(0,0,INP,INP).data;
+  const x=new Float32Array(3*INP*INP);
   for(let i=0,p=0;i<d.length;i+=4,p++){
-    for(let ch=0;ch<3;ch++) x[ch*224*224+p] = (d[i+ch]/255 - MEAN[ch]) / STD[ch];
+    for(let ch=0;ch<3;ch++) x[ch*INP*INP+p] = (d[i+ch]/255 - MEAN[ch]) / STD[ch];
   }
-  return new ort.Tensor("float32", x, [1,3,224,224]);
+  return new ort.Tensor("float32", x, [1,3,INP,INP]);
 }
 $("go").onclick = async ()=>{
   if(!curFile||!sess) return;
