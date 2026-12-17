@@ -54,6 +54,7 @@
   @media (max-width: 560px) { .flags { grid-template-columns: 1fr; } }
   .flag { display: grid; grid-template-columns: 1fr 38px; align-items: center; gap: 2px 10px; padding: 7px 0; border-bottom: 1px solid var(--line-2); }
   .flag .nm { font-size: .86rem; font-weight: 550; }
+  .flag .nm .canon { font-weight: 400; font-size: .74rem; color: #94a3b8; }
   .flag .cf { grid-column: 1; font-size: .74rem; color: var(--muted); }
   .flag .pct { grid-row: 1 / span 2; grid-column: 2; text-align: right; font-size: .82rem; font-weight: 600; font-variant-numeric: tabular-nums; }
   .flag .mb { grid-column: 1 / span 2; height: 4px; background: var(--line-2); border-radius: 2px; overflow: hidden; margin-top: 4px; }
@@ -241,6 +242,7 @@ const T = {
   status_done:(ms)=>`Analyzed on-device in ${ms} ms`,
   flagNames:["Subject focus","Eyes","Face","Close-up","Action","Accessory","Group","Collage","Human","Occlusion","Text / border","Blur"],
   flagDesc:["pet stands out","eyes visible","face visible","pet fills the frame","pet in motion","wearing accessory","multiple pets","several images","person in photo","partially covered","overlay text or frame","soft or blurry"],
+  canonTip:"Dataset column",
   b_hi:"Strong", b_mid:"Fair", b_lo:"Needs work",
   v_hi:"Ready for an adoption listing.", v_mid:"Good base — the tips below can take it up a level.", v_lo:"This photo hides the pet. Worth retaking with the tips below.",
   tip_nothing:"Nothing critical — the composition is well balanced.",
@@ -261,6 +263,7 @@ const T = {
   status_done:(ms)=>`Analisado no dispositivo em ${ms} ms`,
   flagNames:["Pet em destaque","Olhos","Rosto","Primeiro plano","Ação","Acessório","Grupo","Colagem","Pessoa","Oclusão","Texto / moldura","Desfoque"],
   flagDesc:["pet se destaca","olhos visíveis","rosto visível","pet preenche o quadro","pet em movimento","com acessório","mais de um pet","várias imagens","pessoa na foto","parcialmente coberto","texto ou moldura","suave ou tremida"],
+  canonTip:"Coluna no dataset",
   b_hi:"Forte", b_mid:"Razoável", b_lo:"Precisa melhorar",
   v_hi:"Pronta para um anúncio de adoção.", v_mid:"Boa base — as dicas abaixo podem levá-la ao próximo nível.", v_lo:"Essa foto esconde o pet. Vale tirar outra com as dicas abaixo.",
   tip_nothing:"Nada crítico — a composição está equilibrada.",
@@ -406,7 +409,10 @@ function render(score, logits, dt){
     const el=document.createElement("div");
     el.className="flag "+(FLAG_DIR[i]>0?"good":FLAG_DIR[i]<0?"bad":"");
     el.dataset.key=nm;
-    el.innerHTML=`<div class="nm">${L.flagNames[i]}</div><div class="pct">${(p*100).toFixed(0)}%</div><div class="cf">${L.flagDesc[i]}</div><div class="mb"><i style="width:${(p*100).toFixed(0)}%"></i></div>`;
+    el.title=`${L.canonTip}: ${nm}`;
+    // EN only: show the dataset column when the display label differs from it
+    const canon = (LANG==="en" && L.flagNames[i].toLowerCase()!==nm.toLowerCase()) ? ` <span class="canon">(${nm})</span>` : "";
+    el.innerHTML=`<div class="nm">${L.flagNames[i]}${canon}</div><div class="pct">${(p*100).toFixed(0)}%</div><div class="cf">${L.flagDesc[i]}</div><div class="mb"><i style="width:${(p*100).toFixed(0)}%"></i></div>`;
     box.appendChild(el);
     if((FLAG_DIR[i]>0 && p<0.35) || (FLAG_DIR[i]<0 && p>0.65)){
       const t=L.tips[nm]; if(t) tips.push(t);
