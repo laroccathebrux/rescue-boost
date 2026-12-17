@@ -4,116 +4,230 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rescue-boost — photos that raise adoption chances</title>
+<meta name="description" content="Score any pet photo for adoption appeal and get concrete tips to improve it. Runs entirely in your browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
 <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
 <style>
-  :root { --ink:#1c2733; --acc:#e86a33; --ok:#2e9e6b; --warn:#d9a014; --bg:#f7f5f1; }
-  * { box-sizing:border-box; margin:0; }
-  body { font-family:-apple-system,'Segoe UI',Roboto,sans-serif; background:var(--bg); color:var(--ink); }
-  header { background:linear-gradient(135deg,#20303f,#2d455c); color:#fff; padding:28px 20px; text-align:center; }
-  header h1 { font-size:1.7rem; letter-spacing:.5px; }
-  header p { opacity:.85; margin-top:6px; font-size:.95rem; max-width:640px; margin-left:auto; margin-right:auto; }
-  .lang { position:absolute; top:14px; right:16px; }
-  .lang button { background:rgba(255,255,255,.15); color:#fff; border:1px solid rgba(255,255,255,.4); border-radius:8px; padding:4px 10px; cursor:pointer; font-size:.8rem; }
-  .lang button.on { background:#fff; color:#20303f; font-weight:700; }
-  main { max-width:820px; margin:0 auto; padding:24px 16px; }
-  .card { background:#fff; border-radius:14px; box-shadow:0 2px 14px rgba(28,39,51,.08); padding:22px; margin-bottom:18px; position:relative; }
-  .drop { border:2.5px dashed #c3ccd6; border-radius:12px; padding:34px 16px; text-align:center; cursor:pointer; transition:.2s; }
-  .drop.hover, .drop:hover { border-color:var(--acc); background:#fdf3ee; }
-  .drop img { max-width:100%; max-height:280px; border-radius:8px; }
-  .drop .hint { color:#66717d; font-size:.9rem; margin-top:8px; }
-  .btn { background:var(--acc); color:#fff; border:0; border-radius:10px; padding:12px 22px; font-size:1rem; cursor:pointer; }
-  .btn:disabled { background:#b9b3ae; cursor:default; }
-  .status { font-size:.9rem; color:#66717d; margin-top:10px; min-height:1.2em; }
-  .score-row { display:flex; align-items:center; gap:22px; flex-wrap:wrap; }
-  .score-num { font-size:3.2rem; font-weight:800; color:var(--ink); }
-  .score-num small { font-size:1.1rem; font-weight:600; color:#66717d; }
-  .bar { flex:1; min-width:220px; height:14px; background:#e8e4de; border-radius:7px; overflow:hidden; }
-  .bar>div { height:100%; background:linear-gradient(90deg,#d9a014,#2e9e6b); width:0; transition:width 1s; }
-  .verdict { margin-top:10px; font-weight:600; }
-  .flags { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:10px; margin-top:16px; }
-  .flag { border:1px solid #e4e0da; border-radius:10px; padding:10px 12px; }
-  .flag .nm { font-size:.85rem; font-weight:600; }
-  .flag .cf { font-size:.78rem; color:#66717d; }
-  .flag.good { border-color:#bfe3d2; background:#f0faf4; }
-  .flag.bad  { border-color:#f0dcb4; background:#fdf8ea; }
-  .tips li { margin:8px 0 0 18px; }
-  .donate { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-top:12px; }
-  .mock { font-size:.75rem; color:#66717d; }
-  .modal { position:fixed; inset:0; background:rgba(28,39,51,.55); display:none; align-items:center; justify-content:center; z-index:50; padding:16px; }
-  .modal.open { display:flex; }
-  .checkout { background:#fff; border-radius:14px; max-width:380px; width:100%; padding:22px; position:relative; }
-  .checkout .x { position:absolute; top:10px; right:14px; cursor:pointer; font-size:1.2rem; color:#66717d; background:none; border:0; }
-  .stripe { font-weight:700; font-style:italic; color:#635bff; }
-  .testbadge { display:inline-block; background:#fff3cd; color:#8a6d00; border:1px dashed #d9a014; border-radius:6px; font-size:.7rem; padding:2px 8px; font-weight:700; letter-spacing:.5px; margin-left:8px; vertical-align:middle; }
-  .checkout label { font-size:.8rem; font-weight:600; color:#66717d; display:block; margin:12px 0 4px; }
-  .checkout input { width:100%; border:1px solid #d5dce3; border-radius:8px; padding:10px 12px; font-size:1rem; }
-  .checkout input:focus { outline:2px solid #635bff44; border-color:#635bff; }
-  .row2 { display:flex; gap:10px; }
-  .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#2e9e6b; color:#fff; padding:12px 20px; border-radius:10px; font-weight:600; opacity:0; transition:opacity .4s; z-index:60; }
-  .toast.show { opacity:1; }
-  footer { text-align:center; color:#66717d; font-size:.8rem; padding:26px 16px; line-height:1.6; }
-  .priv { display:inline-block; background:#eef4f1; border-radius:8px; padding:4px 12px; color:#2e6b4f; font-weight:600; font-size:.8rem; }
+  .grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 24px; align-items: start; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+
+  /* upload */
+  .drop { border: 1.5px dashed #cdd3db; border-radius: 12px; background: #fafbfc; min-height: 300px; display: grid; place-items: center; text-align: center; cursor: pointer; transition: border-color .15s, background .15s; overflow: hidden; position: relative; }
+  .drop:hover, .drop.hover { border-color: var(--brand); background: var(--brand-soft); }
+  .drop.has { border-style: solid; border-color: var(--line); background: #0f1b2d; }
+  .drop img { width: 100%; height: 300px; object-fit: contain; display: block; }
+  .drop .ico { width: 46px; height: 46px; border-radius: 12px; background: #fff; border: 1px solid var(--line); display: grid; place-items: center; margin: 0 auto 14px; color: var(--brand); }
+  .drop .ico svg { width: 22px; height: 22px; }
+  .drop strong { display: block; font-weight: 600; font-size: .98rem; }
+  .drop .sub { color: var(--muted); font-size: .86rem; margin-top: 2px; }
+  .drop .hint { color: var(--muted); font-size: .76rem; margin-top: 14px; }
+  .drop .change { position: absolute; bottom: 10px; right: 10px; background: rgba(255,255,255,.92); color: var(--ink); font-size: .76rem; font-weight: 600; border-radius: 7px; padding: 5px 10px; }
+  .actions { margin-top: 18px; }
+  .status { font-size: .8rem; color: var(--muted); margin-top: 10px; min-height: 1.2em; text-align: center; }
+
+  /* results */
+  .empty-r { min-height: 380px; display: grid; place-items: center; text-align: center; color: var(--muted); }
+  .empty-r .ico { width: 52px; height: 52px; border-radius: 14px; background: var(--line-2); display: grid; place-items: center; margin: 0 auto 14px; color: #94a3b8; }
+  .empty-r .ico svg { width: 24px; height: 24px; }
+  .empty-r strong { display: block; color: var(--ink-2); font-weight: 600; margin-bottom: 4px; }
+  .empty-r p { font-size: .88rem; max-width: 300px; }
+
+  .score { display: flex; align-items: center; gap: 24px; }
+  .ring { position: relative; width: 128px; height: 128px; flex: none; }
+  .ring svg { width: 128px; height: 128px; transform: rotate(-90deg); }
+  .ring .trk { fill: none; stroke: var(--line-2); stroke-width: 10; }
+  .ring .val { fill: none; stroke: var(--brand); stroke-width: 10; stroke-linecap: round; stroke-dasharray: 326.7; stroke-dashoffset: 326.7; transition: stroke-dashoffset 1s cubic-bezier(.2,.8,.2,1), stroke .3s; }
+  .ring .num { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; }
+  .ring .num b { font-size: 2.3rem; font-weight: 750; letter-spacing: -.03em; line-height: 1; display: block; }
+  .ring .num small { font-size: .72rem; color: var(--muted); font-weight: 500; }
+  .score .lbl { font-size: .74rem; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .badge { display: inline-flex; align-items: center; gap: 6px; font-size: .78rem; font-weight: 600; border-radius: 999px; padding: 3px 10px; margin-top: 8px; }
+  .badge.hi { background: var(--ok-soft); color: var(--ok); }
+  .badge.mid { background: var(--warn-soft); color: var(--warn); }
+  .badge.lo { background: var(--bad-soft); color: var(--bad); }
+  .verdict { margin-top: 8px; color: var(--ink-2); font-size: .93rem; }
+
+  .flags { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 28px; }
+  @media (max-width: 560px) { .flags { grid-template-columns: 1fr; } }
+  .flag { display: grid; grid-template-columns: 1fr 38px; align-items: center; gap: 2px 10px; padding: 7px 0; border-bottom: 1px solid var(--line-2); }
+  .flag .nm { font-size: .86rem; font-weight: 550; }
+  .flag .cf { grid-column: 1; font-size: .74rem; color: var(--muted); }
+  .flag .pct { grid-row: 1 / span 2; grid-column: 2; text-align: right; font-size: .82rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .flag .mb { grid-column: 1 / span 2; height: 4px; background: var(--line-2); border-radius: 2px; overflow: hidden; margin-top: 4px; }
+  .flag .mb > i { display: block; height: 100%; background: #94a3b8; border-radius: 2px; transition: width .8s; }
+  .flag.good .mb > i { background: #22c55e; }
+  .flag.bad .mb > i { background: #f59e0b; }
+
+  .tips { list-style: none; display: grid; gap: 8px; }
+  .tips li { display: flex; gap: 10px; align-items: flex-start; font-size: .9rem; color: var(--ink-2); background: #fafbfc; border: 1px solid var(--line-2); border-radius: 10px; padding: 11px 13px; }
+  .tips li svg { width: 17px; height: 17px; color: var(--brand); margin-top: 2px; flex: none; }
+  .tips li.ok svg { color: var(--ok); }
+
+  /* donate */
+  .donate { margin-top: 24px; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; background: linear-gradient(135deg, #0f1b2d, #1e3350); color: #fff; border-radius: var(--radius); padding: 22px 24px; }
+  .donate .txt { flex: 1; min-width: 220px; }
+  .donate strong { font-weight: 650; font-size: 1rem; display: block; }
+  .donate .mock { font-size: .78rem; opacity: .7; margin-top: 3px; }
+
+  /* checkout */
+  .modal { position: fixed; inset: 0; background: rgba(15, 27, 45, .5); backdrop-filter: blur(3px); display: none; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
+  .modal.open { display: flex; }
+  .checkout { background: #fff; border-radius: 16px; max-width: 400px; width: 100%; padding: 26px; position: relative; box-shadow: 0 24px 60px rgba(15,27,45,.25); }
+  .checkout .x { position: absolute; top: 14px; right: 14px; cursor: pointer; width: 30px; height: 30px; border-radius: 8px; color: var(--muted); background: none; border: 0; font-size: 1.2rem; }
+  .checkout .x:hover { background: var(--line-2); }
+  .stripe { font-weight: 700; font-size: 1.15rem; color: #635bff; letter-spacing: -.02em; }
+  .testbadge { display: inline-block; background: #fff7e6; color: #8a5a00; border: 1px solid #fcd9a0; border-radius: 6px; font-size: .66rem; padding: 2px 7px; font-weight: 700; letter-spacing: .06em; margin-left: 8px; vertical-align: middle; }
+  .checkout label { font-size: .78rem; font-weight: 600; color: var(--ink-2); display: block; margin: 14px 0 5px; }
+  .checkout input { width: 100%; border: 1px solid #d5dbe2; border-radius: 9px; padding: 10px 12px; font: inherit; font-size: .95rem; }
+  .checkout input:focus { outline: 3px solid #635bff22; border-color: #635bff; }
+  .checkout .btn { background: #635bff; margin-top: 18px; }
+  .checkout .btn:hover { background: #5249e0; }
+  .checkout .note { font-size: .74rem; color: var(--muted); margin-top: 10px; text-align: center; }
+  .row2 { display: flex; gap: 10px; }
+  .row2 > div { flex: 1; }
+
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translate(-50%, 10px); display: flex; align-items: center; gap: 8px; background: var(--ink); color: #fff; padding: 12px 18px; border-radius: 10px; font-weight: 500; font-size: .9rem; opacity: 0; transition: opacity .3s, transform .3s; z-index: 60; box-shadow: 0 10px 30px rgba(15,27,45,.25); pointer-events: none; }
+  .toast svg { width: 17px; height: 17px; color: #4ade80; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  .how { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 48px; }
+  @media (max-width: 760px) { .how { grid-template-columns: 1fr; } }
+  .how .it { padding: 4px 0; }
+  .how .it .ic { width: 36px; height: 36px; border-radius: 10px; background: var(--brand-soft); color: var(--brand); display: grid; place-items: center; margin-bottom: 12px; }
+  .how .it h3 { font-size: .95rem; font-weight: 650; }
+  .how .it p { font-size: .86rem; color: var(--muted); margin-top: 4px; }
 </style>
 </head>
 <body>
-<header>
-  <div class="lang"><button id="langEn" class="on">EN</button> <button id="langPt">PT</button></div>
-  <h1>🐾 Rescue-boost</h1>
-  <p data-t="tagline">A great portrait gets pets adopted. Check any photo's score and how to improve it — computed entirely in your browser.</p>
-</header>
-<main>
-  <div class="card">
-    <div class="drop" id="drop">
-      <img id="preview" hidden alt="preview">
-      <div id="dropLabel">
-        <strong data-t="drop1">Drag a pet photo here</strong> <span data-t="drop2">(or tap to choose / take a photo)</span>
-        <div class="hint" data-t="drop3">JPG or PNG — the image never leaves your device</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="paw" viewBox="0 0 24 24"><circle cx="5.2" cy="10.2" r="2.3"/><circle cx="9.3" cy="5.6" r="2.3"/><circle cx="14.7" cy="5.6" r="2.3"/><circle cx="18.8" cy="10.2" r="2.3"/><path d="M12 11.2c-3.1 0-6.2 3.7-6.2 6.3 0 1.7 1.2 2.7 2.9 2.7 1.3 0 2-.7 3.3-.7s2 .7 3.3.7c1.7 0 2.9-1 2.9-2.7 0-2.6-3.1-6.3-6.2-6.3z"/></symbol>
+  <symbol id="up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></symbol>
+  <symbol id="spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 17v4M17 19h4"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></symbol>
+  <symbol id="bulb" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.9V16h5v-.2c0-.8.4-1.5 1-1.9A6 6 0 0 0 12 3z"/></symbol>
+  <symbol id="cam" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></symbol>
+  <symbol id="chip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></symbol>
+  <symbol id="heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></symbol>
+</svg>
+
+<nav class="topbar">
+  <div class="in">
+    <a class="brand" href="index.html"><span class="mark"><svg><use href="#paw"/></svg></span>Rescue-boost</a>
+    <div class="nav">
+      <a href="index.html" class="on" data-t="nav1">Photo analyzer</a>
+      <a href="dashboard.html" data-t="nav2">Shelter dashboard</a>
+    </div>
+    <div class="spacer"></div>
+    <span class="pill loading" id="modelPill"><span class="dot"></span><span id="pillTxt">Loading model</span></span>
+    <div class="seg"><button id="langEn" class="on">EN</button><button id="langPt">PT</button></div>
+  </div>
+</nav>
+
+<div class="wrap">
+  <section class="hero">
+    <span class="eyebrow" data-t="eyebrow">AI Fur Good · built on PetFinder.my data</span>
+    <h1 data-t="h1">Better photos. Faster adoptions.</h1>
+    <p class="lead" data-t="tagline">A great portrait gets pets adopted. Score any pet photo for adoption appeal and get specific tips to improve it — computed entirely in your browser.</p>
+    <div class="kpis">
+      <div class="kpi"><div class="v">19.2</div><div class="l" data-t="k1">RMSE on Pawpularity (CV)</div></div>
+      <div class="kpi"><div class="v">0.91</div><div class="l" data-t="k2">Attribute AUC</div></div>
+      <div class="kpi"><div class="v">0 KB</div><div class="l" data-t="k3">Uploaded to any server</div></div>
+    </div>
+  </section>
+
+  <main class="grid">
+    <section class="card">
+      <div class="card-h"><span class="step">1</span><h2 data-t="s1">Upload a photo</h2></div>
+      <div class="drop" id="drop" role="button" tabindex="0">
+        <img id="preview" hidden alt="Selected pet photo">
+        <span class="change" id="changeLbl" hidden data-t="change">Change photo</span>
+        <div id="dropLabel">
+          <div class="ico"><svg><use href="#up"/></svg></div>
+          <strong data-t="drop1">Drop a pet photo here</strong>
+          <div class="sub" data-t="drop2">or click to browse · take a photo on mobile</div>
+          <div class="hint" data-t="drop3">JPG or PNG · the image never leaves your device</div>
+        </div>
       </div>
+      <input type="file" id="file" accept="image/*" capture="environment" hidden>
+      <div class="actions">
+        <button class="btn block" id="go" disabled><svg class="i"><use href="#spark"/></svg><span data-t="go">Analyze photo</span></button>
+        <div class="status" id="status"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-h"><span class="step">2</span><h2 data-t="s2">Analysis</h2><span class="sub" id="timing"></span></div>
+      <div class="empty-r" id="emptyR">
+        <div>
+          <div class="ico"><svg><use href="#cam"/></svg></div>
+          <strong data-t="e1">No photo analyzed yet</strong>
+          <p data-t="e2">Upload a photo to see its adoption-appeal score, detected attributes and recommendations.</p>
+        </div>
+      </div>
+      <div id="resultCard" hidden>
+        <div class="score">
+          <div class="ring">
+            <svg viewBox="0 0 120 120"><circle class="trk" cx="60" cy="60" r="52"/><circle class="val" id="ring" cx="60" cy="60" r="52"/></svg>
+            <div class="num"><div><b id="score">–</b><small>/ 100</small></div></div>
+          </div>
+          <div>
+            <div class="lbl" data-t="scoreLbl">Adoption appeal score</div>
+            <span class="badge" id="badge"></span>
+            <div class="verdict" id="verdict"></div>
+          </div>
+        </div>
+        <div class="sec-t" data-t="recT">Recommendations</div>
+        <ul class="tips" id="tips"></ul>
+        <div class="sec-t" data-t="attrT">Detected attributes</div>
+        <div class="flags" id="flags"></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="donate" id="donateCard" hidden>
+    <svg class="i" style="width:26px;height:26px;color:#fda97f"><use href="#heart"/></svg>
+    <div class="txt">
+      <strong data-t="donateTitle">Found this useful? Help a shelter get more pets home.</strong>
+      <div class="mock" data-t="donateMock">Stripe test mode — no real charge (demo)</div>
     </div>
-    <input type="file" id="file" accept="image/*" capture="environment" hidden>
-    <div style="margin-top:16px">
-      <button class="btn" id="go" disabled data-t="go">Analyze photo</button>
-      <span class="status" id="status"></span>
-    </div>
+    <button class="btn" id="donate" data-t="donateBtn">Donate $5</button>
   </div>
 
-  <div class="card" id="resultCard" hidden>
-    <div class="score-row">
-      <div class="score-num"><span id="score">–</span><small>/100</small></div>
-      <div class="bar"><div id="fill"></div></div>
-    </div>
-    <div class="verdict" id="verdict"></div>
-    <div class="flags" id="flags"></div>
-    <ul class="tips" id="tips"></ul>
-  </div>
+  <section class="how">
+    <div class="it"><div class="ic"><svg class="i"><use href="#cam"/></svg></div><h3 data-t="h_a">Snap or upload</h3><p data-t="h_a2">Any phone photo works. Nothing is uploaded — the model runs locally via WebAssembly.</p></div>
+    <div class="it"><div class="ic"><svg class="i"><use href="#chip"/></svg></div><h3 data-t="h_b">Score in under a second</h3><p data-t="h_b2">An EfficientNet trained on ~10k PetFinder.my listings predicts appeal and 12 photo attributes.</p></div>
+    <div class="it"><div class="ic"><svg class="i"><use href="#bulb"/></svg></div><h3 data-t="h_c">Fix what matters</h3><p data-t="h_c2">Actionable tips — framing, focus, clutter — that shelters can apply on the next shot.</p></div>
+  </section>
+</div>
 
-  <div class="card" id="donateCard" hidden>
-    <strong data-t="donateTitle">Liked the result? Turn good photos into good causes.</strong>
-    <div class="donate">
-      <button class="btn" id="donate" data-t="donateBtn">Donate $5</button>
-      <span class="mock" data-t="donateMock">Stripe <b>test mode</b> — no real charge (demo)</span>
+<div class="modal" id="checkoutModal">
+  <div class="checkout" role="dialog" aria-modal="true">
+    <button class="x" id="closeCheckout" aria-label="close">×</button>
+    <div><span class="stripe">stripe</span><span class="testbadge">TEST MODE</span></div>
+    <label data-c="amt">Amount</label><input id="cAmt" value="5.00 USD" readonly style="background:#f6f7f9">
+    <label data-c="email">Email</label><input id="cEmail" type="email" placeholder="adopter@example.org">
+    <label data-c="card">Card number</label><input id="cCard" inputmode="numeric" placeholder="4242 4242 4242 4242" autocomplete="cc-number">
+    <div class="row2">
+      <div><label data-c="exp">Expiry</label><input id="cExp" placeholder="12 / 34"></div>
+      <div><label data-c="cvc">CVC</label><input id="cCvc" inputmode="numeric" placeholder="123"></div>
     </div>
+    <button class="btn block" id="payBtn" data-c="pay">Pay $5.00</button>
+    <div class="note" data-c="mocknote">No real charge — card 4242… passes in test mode</div>
   </div>
-  <div class="modal" id="checkoutModal">
-    <div class="checkout">
-      <button class="x" id="closeCheckout" aria-label="close">×</button>
-      <div><span class="stripe">stripe</span><span class="testbadge">TEST MODE</span></div>
-      <label data-c="amt">Amount</label><input id="cAmt" value="5.00" readonly style="background:#f4f6f8">
-      <label data-c="email">Email</label><input id="cEmail" type="email" placeholder="adopter@example.org">
-      <label data-c="card">Card number</label><input id="cCard" inputmode="numeric" placeholder="4242 4242 4242 4242" autocomplete="cc-number">
-      <div class="row2">
-        <div style="flex:1"><label data-c="exp">Expiry</label><input id="cExp" placeholder="12 / 34" style="width:100%"></div>
-        <div style="flex:1"><label data-c="cvc">CVC</label><input id="cCvc" inputmode="numeric" placeholder="123" style="width:100%"></div>
-      </div>
-      <button class="btn" id="payBtn" style="width:100%;margin-top:16px" data-c="pay">Pay $5.00</button>
-      <div class="mock" style="margin-top:10px;text-align:center" data-c="mocknote">No real charge — card 4242… passes in test mode</div>
-    </div>
+</div>
+<div class="toast" id="toast"><svg><use href="#check"/></svg><span id="toastTxt"></span></div>
+
+<footer class="site">
+  <div class="in">
+    <span class="priv"><svg><use href="#lock"/></svg><span data-t="priv">100% in-browser — no upload, no server</span></span>
+    <span data-t="foot2">EfficientNet multi-task model · ONNX + WebAssembly · demo for the <i>AI Fur Good</i> competition (Kaggle)</span>
   </div>
-</main>
-<footer>
-  <span class="priv" data-t="priv">🔒 100% in-browser — no upload, no server</span><br>
-  Rescue-boost · EfficientNet-B0 multi-task model (19 MB, ONNX, opset 17) trained on the PetFinder.my Pawpularity dataset<br>
-  <span data-t="foot2">CV: RMSE 19.5 · flag AUC 0.91 · demo for the <i>AI Fur Good</i> competition (Kaggle)</span>
 </footer>
 
 <script>
@@ -122,76 +236,102 @@ const FLAG_NAMES = ["Subject Focus","Eyes","Face","Near","Action","Accessory","G
 const FLAG_DIR   = [1,1,1,1,0,0,0,0,0,-1,0,-1]; // 1 good trait, -1 bad trait, 0 neutral
 const T = {
  en:{
-  status_load:"Loading model…", status_ready:(n)=>`Model ready (${n} threads).`,
+  pill_load:"Loading model", pill_ready:"Model ready", pill_err:"Model failed",
   status_pick:"Ready to analyze.", status_wait:"Model still loading…", status_run:"Analyzing…",
-  status_done:(ms)=>`Inference completed in ${ms} ms in-browser (WebAssembly).`,
-  flagDesc:["pet in focus","eyes visible","face visible","close-up","in action","wearing accessory","multiple pets","collage","person in photo","partially occluded","text/border","blurry"],
-  v_hi:"Strong photo! Ready for an adoption page 🎉", v_mid:"Good base — the tips below can take it up a level.", v_lo:"This photo is hiding the pet. Worth retaking with the tips below.",
-  tip_nothing:"Nothing critical — balanced composition.",
+  status_done:(ms)=>`Analyzed on-device in ${ms} ms`,
+  flagNames:["Subject focus","Eyes","Face","Close-up","Action","Accessory","Group","Collage","Human","Occlusion","Text / border","Blur"],
+  flagDesc:["pet stands out","eyes visible","face visible","pet fills the frame","pet in motion","wearing accessory","multiple pets","several images","person in photo","partially covered","overlay text or frame","soft or blurry"],
+  b_hi:"Strong", b_mid:"Fair", b_lo:"Needs work",
+  v_hi:"Ready for an adoption listing.", v_mid:"Good base — the tips below can take it up a level.", v_lo:"This photo hides the pet. Worth retaking with the tips below.",
+  tip_nothing:"Nothing critical — the composition is well balanced.",
   tips:{ "Eyes":"Get closer and focus on the eyes — visible eyes engage adopters far more.",
-         "Face":"Frame the pet's face; shoot at their height, not from above.",
+         "Face":"Frame the pet's face and shoot at their eye level, not from above.",
          "Occlusion":"Something is covering part of the pet — clear the frame.",
-         "Blur":"It's soft/blurry: more light and a steady hand (or tap to focus).",
+         "Blur":"The photo is soft: add light and steady the camera (tap to focus).",
          "Info":"Remove text, borders and watermarks — they lower adoption appeal.",
-         "Collage":"Collages confuse the score — submit a single clean photo." },
+         "Collage":"Collages confuse viewers — use a single clean photo." },
   c_amt:"Amount", c_email:"Email", c_card:"Card number", c_exp:"Expiry", c_cvc:"CVC",
   c_pay:"Pay $5.00", c_mocknote:"No real charge — card 4242… passes in test mode",
-  c_paywait:"Processing…", c_toast:"Thank you! 🐾 (test-mode donation registered)",
+  c_paywait:"Processing…", c_toast:"Thank you — test-mode donation recorded.",
   c_emailph:"adopter@example.org",
  },
  pt:{
-  status_load:"Carregando modelo…", status_ready:(n)=>`Modelo pronto (${n} threads).`,
+  pill_load:"Carregando modelo", pill_ready:"Modelo pronto", pill_err:"Falha no modelo",
   status_pick:"Pronto para analisar.", status_wait:"Modelo ainda carregando…", status_run:"Analisando…",
-  status_done:(ms)=>`Inferência concluída em ${ms} ms no navegador (WebAssembly).`,
-  flagDesc:["pet em destaque","olhos visíveis","rosto visível","primeiro plano","em atividade","com acessório","mais de um pet","colagem","pessoa na foto","parcialmente ocluído","texto/moldura","desfocada"],
-  v_hi:"Foto forte! Pronta pra página de adoção 🎉", v_mid:"Boa base — os toques abaixo podem levá-la ao próximo nível.", v_lo:"Essa foto está escondendo o pet. Vale tirar outra com as dicas abaixo.",
-  tip_nothing:"Nada crítico — composição equilibrada.",
-  tips:{ "Eyes":"Aproxime-se e foque nos olhos — fotos com olhos visíveis engajam muito mais.",
-         "Face":"Enquadre o rosto do pet; prefira a altura dele (não de cima).",
-         "Occlusion":"Algo cobre parte do pet — livre o enquadramento de objetos.",
-         "Blur":"Está tremido/desfocado: mais luz e apoio firme (ou toque para focar).",
+  status_done:(ms)=>`Analisado no dispositivo em ${ms} ms`,
+  flagNames:["Pet em destaque","Olhos","Rosto","Primeiro plano","Ação","Acessório","Grupo","Colagem","Pessoa","Oclusão","Texto / moldura","Desfoque"],
+  flagDesc:["pet se destaca","olhos visíveis","rosto visível","pet preenche o quadro","pet em movimento","com acessório","mais de um pet","várias imagens","pessoa na foto","parcialmente coberto","texto ou moldura","suave ou tremida"],
+  b_hi:"Forte", b_mid:"Razoável", b_lo:"Precisa melhorar",
+  v_hi:"Pronta para um anúncio de adoção.", v_mid:"Boa base — as dicas abaixo podem levá-la ao próximo nível.", v_lo:"Essa foto esconde o pet. Vale tirar outra com as dicas abaixo.",
+  tip_nothing:"Nada crítico — a composição está equilibrada.",
+  tips:{ "Eyes":"Aproxime-se e foque nos olhos — olhos visíveis engajam muito mais.",
+         "Face":"Enquadre o rosto do pet e fotografe na altura dele, não de cima.",
+         "Occlusion":"Algo cobre parte do pet — libere o enquadramento.",
+         "Blur":"A foto está suave: mais luz e câmera firme (toque para focar).",
          "Info":"Remova textos, molduras e marcas d'água — reduzem o apelo de adoção.",
-         "Collage":"Colagens confundem o score — envie uma foto única e limpa." },
+         "Collage":"Colagens confundem — use uma foto única e limpa." },
   c_amt:"Valor", c_email:"E-mail", c_card:"Número do cartão", c_exp:"Validade", c_cvc:"CVC",
-  c_pay:"Pagar $5,00", c_mocknote:"Nenhuma cobrança real — cartão 4242… passa no modo teste",
-  c_paywait:"Processando…", c_toast:"Obrigado! 🐾 (doação test-mode registrada)",
+  c_pay:"Pagar US$ 5,00", c_mocknote:"Nenhuma cobrança real — cartão 4242… passa no modo teste",
+  c_paywait:"Processando…", c_toast:"Obrigado — doação de teste registrada.",
   c_emailph:"adotante@example.org",
  }
 };
 const STATIC = {
- en:{ tagline:"A great portrait gets pets adopted. Check any photo's score and how to improve it — computed entirely in your browser.",
-      drop1:"Drag a pet photo here", drop2:"(or tap to choose / take a photo)", drop3:"JPG or PNG — the image never leaves your device",
-      go:"Analyze photo", donateTitle:"Liked the result? Turn good photos into good causes.", donateBtn:"Donate $5",
-      donateMock:"Stripe <b>test mode</b> — no real charge (demo)",
-      priv:"🔒 100% in-browser — no upload, no server",
-      foot2:"CV: RMSE 19.5 · flag AUC 0.91 · demo for the <i>AI Fur Good</i> competition (Kaggle)" },
- pt:{ tagline:"Um bom retrato aumenta as chances de adoção. Veja o score da foto do pet e como melhorá-lo — tudo calculado no seu navegador.",
-      drop1:"Arraste a foto do pet aqui", drop2:"(ou toque para escolher / tirar foto)", drop3:"JPG ou PNG — a imagem nunca sai do seu dispositivo",
-      go:"Analisar foto", donateTitle:"Gostou do resultado? Transforme boas fotos em boas causas.", donateBtn:"Doar $5",
-      donateMock:"Stripe <b>modo teste</b> — nenhum valor real é cobrado (demo)",
-      priv:"🔒 100% no navegador — sem upload, sem servidor",
-      foot2:"CV: RMSE 19,5 · flagAUC 0,91 · demo para a competição <i>AI Fur Good</i> (Kaggle)" },
+ en:{ nav1:"Photo analyzer", nav2:"Shelter dashboard", eyebrow:"AI Fur Good · built on PetFinder.my data",
+      h1:"Better photos. Faster adoptions.",
+      tagline:"A great portrait gets pets adopted. Score any pet photo for adoption appeal and get specific tips to improve it — computed entirely in your browser.",
+      k1:"RMSE on Pawpularity (CV)", k2:"Attribute AUC", k3:"Uploaded to any server",
+      s1:"Upload a photo", s2:"Analysis", change:"Change photo",
+      drop1:"Drop a pet photo here", drop2:"or click to browse · take a photo on mobile", drop3:"JPG or PNG · the image never leaves your device",
+      go:"Analyze photo", e1:"No photo analyzed yet", e2:"Upload a photo to see its adoption-appeal score, detected attributes and recommendations.",
+      scoreLbl:"Adoption appeal score", recT:"Recommendations", attrT:"Detected attributes",
+      donateTitle:"Found this useful? Help a shelter get more pets home.", donateBtn:"Donate $5",
+      donateMock:"Stripe test mode — no real charge (demo)",
+      h_a:"Snap or upload", h_a2:"Any phone photo works. Nothing is uploaded — the model runs locally via WebAssembly.",
+      h_b:"Score in under a second", h_b2:"An EfficientNet trained on ~10k PetFinder.my listings predicts appeal and 12 photo attributes.",
+      h_c:"Fix what matters", h_c2:"Actionable tips — framing, focus, clutter — that shelters can apply on the next shot.",
+      priv:"100% in-browser — no upload, no server",
+      foot2:"EfficientNet multi-task model · ONNX + WebAssembly · demo for the <i>AI Fur Good</i> competition (Kaggle)" },
+ pt:{ nav1:"Analisador de fotos", nav2:"Painel do abrigo", eyebrow:"AI Fur Good · com dados do PetFinder.my",
+      h1:"Fotos melhores. Adoções mais rápidas.",
+      tagline:"Um bom retrato aumenta as chances de adoção. Avalie o apelo da foto do pet e receba dicas específicas para melhorá-la — tudo calculado no seu navegador.",
+      k1:"RMSE no Pawpularity (CV)", k2:"AUC dos atributos", k3:"Enviados a qualquer servidor",
+      s1:"Envie uma foto", s2:"Análise", change:"Trocar foto",
+      drop1:"Arraste a foto do pet aqui", drop2:"ou clique para escolher · tire uma foto no celular", drop3:"JPG ou PNG · a imagem nunca sai do seu dispositivo",
+      go:"Analisar foto", e1:"Nenhuma foto analisada", e2:"Envie uma foto para ver o score de apelo, os atributos detectados e as recomendações.",
+      scoreLbl:"Score de apelo para adoção", recT:"Recomendações", attrT:"Atributos detectados",
+      donateTitle:"Achou útil? Ajude um abrigo a levar mais pets para casa.", donateBtn:"Doar US$ 5",
+      donateMock:"Stripe em modo teste — nenhum valor real é cobrado (demo)",
+      h_a:"Fotografe ou envie", h_a2:"Qualquer foto de celular serve. Nada é enviado — o modelo roda localmente via WebAssembly.",
+      h_b:"Score em menos de um segundo", h_b2:"Uma EfficientNet treinada em ~10 mil anúncios do PetFinder.my prevê o apelo e 12 atributos da foto.",
+      h_c:"Corrija o que importa", h_c2:"Dicas práticas — enquadramento, foco, poluição visual — para aplicar já na próxima foto.",
+      priv:"100% no navegador — sem upload, sem servidor",
+      foot2:"Modelo EfficientNet multitarefa · ONNX + WebAssembly · demo para a competição <i>AI Fur Good</i> (Kaggle)" },
 };
 const MEAN=[0.485,0.456,0.406], STD=[0.229,0.224,0.225];
 let INP=224;
-let sess=null, curFile=null, LANG="en";
+let sess=null, curFile=null, LANG="en", last=null, modelState="load";
 
 const $=id=>document.getElementById(id);
+function setPill(state){
+  modelState=state;
+  const p=$("modelPill"); p.className="pill "+({load:"loading",ready:"ready",err:"error"}[state]);
+  $("pillTxt").textContent=T[LANG]["pill_"+state];
+}
 function setLang(l){
   LANG=l; document.documentElement.lang = (l==="pt"?"pt-BR":"en");
   $("langEn").classList.toggle("on", l==="en"); $("langPt").classList.toggle("on", l==="pt");
   document.querySelectorAll("[data-t]").forEach(el=>{ el.innerHTML = STATIC[l][el.dataset.t] ?? el.innerHTML; });
-  const C={en:["Amount","Email","Card number","Expiry","CVC","Pay $5.00","No real charge — card 4242… passes in test mode","adopter@example.org","shelter dashboard"],
-           pt:["Valor","E-mail","Número do cartão","Validade","CVC","Pagar R$ 20,00","Nenhuma cobrança real — cartão 4242… passa no modo teste","adotante@example.org","dashboard do abrigo"]}[l];
-  document.querySelectorAll("[data-c]").forEach((el,i)=>{ if(C[i]) el.textContent=el.placeholder??null, (el.tagName==="INPUT"? el.placeholder=C[i] : el.textContent=C[i]); });
-  const dl=$("dashLink"); if(dl) dl.textContent="📊 "+C[8]+" →";
+  document.querySelectorAll("[data-c]").forEach(el=>{ el.textContent = T[l]["c_"+el.dataset.c]; });
+  $("cEmail").placeholder = T[l].c_emailph;
+  setPill(modelState);
+  if(last) render(...last);
 }
 $("langEn").onclick=()=>setLang("en");
 $("langPt").onclick=()=>setLang("pt");
 setLang("en");
 
 async function boot(){
-  const L=T[LANG];
   try{
     ort.env.wasm.numThreads = Math.min(navigator.hardwareConcurrency||2, 4);
     try{
@@ -201,13 +341,15 @@ async function boot(){
       sess = await ort.InferenceSession.create("photo_model.onnx", {executionProviders:["wasm"]});
       INP = 224;
     }
-    $("status").textContent = T[LANG].status_ready(navigator.hardwareConcurrency||2);
+    setPill("ready");
     $("go").disabled = !curFile;
-  }catch(e){ $("status").textContent = "Model load failed: "+e; }
+    if(curFile) $("status").textContent = T[LANG].status_pick;
+  }catch(e){ setPill("err"); $("status").textContent = "Model load failed: "+e; }
 }
 boot();
 
 $("drop").onclick = ()=>$("file").click();
+$("drop").onkeydown = e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); $("file").click(); } };
 $("file").onchange = e => setFile(e.target.files[0]);
 ["dragover","dragleave","drop"].forEach(ev=>$("drop").addEventListener(ev, e=>{
   e.preventDefault(); $("drop").classList.toggle("hover", ev==="dragover");
@@ -217,6 +359,7 @@ function setFile(f){
   if(!f||!f.type.startsWith("image/")) return;
   curFile=f;
   $("preview").src=URL.createObjectURL(f); $("preview").hidden=false; $("dropLabel").hidden=true;
+  $("changeLbl").hidden=false; $("drop").classList.add("has");
   $("go").disabled=!sess;
   $("status").textContent = sess? T[LANG].status_pick : T[LANG].status_wait;
 }
@@ -242,59 +385,63 @@ $("go").onclick = async ()=>{
   const {pawpularity, flags}=await sess.run({image:preprocess(img)});
   const dt=(performance.now()-t0).toFixed(0);
   const score=Math.max(0,Math.min(100,pawpularity.data[0]*100));
-  const logits=flags.data, sig=v=>1/(1+Math.exp(-v));
-  render(score, logits, dt);
+  render(score, Array.from(flags.data), dt);
   $("go").disabled=false;
 };
+const sig=v=>1/(1+Math.exp(-v));
 function render(score, logits, dt){
+  last=[score, logits, dt];
   const L=T[LANG];
-  $("resultCard").hidden=false; $("donateCard").hidden=false;
+  $("emptyR").hidden=true; $("resultCard").hidden=false; $("donateCard").hidden=false;
   $("score").textContent=score.toFixed(0);
-  $("fill").style.width=score+"%";
-  const v=$("verdict");
-  if(score>=60){ v.textContent=L.v_hi; v.style.color="var(--ok)"; }
-  else if(score>=35){ v.textContent=L.v_mid; v.style.color="var(--warn)"; }
-  else { v.textContent=L.v_lo; v.style.color="#c0392b"; }
+  const tier = score>=60?"hi":score>=35?"mid":"lo";
+  const ring=$("ring");
+  ring.style.stroke = {hi:"#16a34a",mid:"#e5622a",lo:"#dc2626"}[tier];
+  requestAnimationFrame(()=>{ ring.style.strokeDashoffset = 326.7*(1-score/100); });
+  const b=$("badge"); b.className="badge "+tier; b.textContent=L["b_"+tier];
+  $("verdict").textContent=L["v_"+tier];
   const box=$("flags"); box.innerHTML=""; const tips=[];
   FLAG_NAMES.forEach((nm,i)=>{
     const p=sig(logits[i]);
     const el=document.createElement("div");
     el.className="flag "+(FLAG_DIR[i]>0?"good":FLAG_DIR[i]<0?"bad":"");
-    el.innerHTML=`<div class="nm">${nm}</div><div class="cf">${L.flagDesc[i]} · ${(p*100).toFixed(0)}%</div>`;
+    el.dataset.key=nm;
+    el.innerHTML=`<div class="nm">${L.flagNames[i]}</div><div class="pct">${(p*100).toFixed(0)}%</div><div class="cf">${L.flagDesc[i]}</div><div class="mb"><i style="width:${(p*100).toFixed(0)}%"></i></div>`;
     box.appendChild(el);
     if((FLAG_DIR[i]>0 && p<0.35) || (FLAG_DIR[i]<0 && p>0.65)){
       const t=L.tips[nm]; if(t) tips.push(t);
     }
   });
   const tl=$("tips"); tl.innerHTML="";
-  if(tips.length){ tips.forEach(t=>{const li=document.createElement("li");li.textContent=t;tl.appendChild(li);}); }
-  else { const li=document.createElement("li"); li.textContent=L.tip_nothing; tl.appendChild(li); }
-  $("status").textContent=L.status_done(dt);
+  const add=(txt,cls,icon)=>{ const li=document.createElement("li"); if(cls) li.className=cls;
+    li.innerHTML=`<svg><use href="#${icon}"/></svg><span></span>`; li.querySelector("span").textContent=txt; tl.appendChild(li); };
+  if(tips.length) tips.forEach(t=>add(t,"","bulb")); else add(L.tip_nothing,"ok","check");
+  $("status").textContent="";
+  $("timing").textContent=L.status_done(dt);
 }
 // ---- mock Stripe Checkout (test mode). To go live: create a Payment Link in the
 // Stripe dashboard (test keys) and swap this for a redirect — zero server needed.
 $("donate").onclick = ()=>$("checkoutModal").classList.add("open");
 $("closeCheckout").onclick = ()=>$("checkoutModal").classList.remove("open");
 $("checkoutModal").onclick = e=>{ if(e.target.id==="checkoutModal") e.target.classList.remove("open"); };
+document.addEventListener("keydown", e=>{ if(e.key==="Escape") $("checkoutModal").classList.remove("open"); });
 $("payBtn").onclick = () => {
   const b=$("payBtn"), L=T[LANG];
   b.disabled=true; b.textContent=L.c_paywait;
   setTimeout(()=>{
     b.disabled=false; b.textContent=L.c_pay;
     $("checkoutModal").classList.remove("open");
-    // record test-mode donation for the shelter dashboard
+    // record test-mode donation for the shelter dashboard (flag keys stay in English)
     try{
       const rec={ts:Date.now(), amount:5, score:parseFloat($("score").textContent)||null,
-                 flags:[...(document.querySelectorAll("#flags .flag"))].map(f=>f.querySelector(".nm").textContent)};
+                 flags:[...(document.querySelectorAll("#flags .flag"))].map(f=>f.dataset.key)};
       const all=JSON.parse(localStorage.getItem("rb_donations")||"[]"); all.push(rec);
       localStorage.setItem("rb_donations", JSON.stringify(all));
     }catch(e){}
-    const t=$("toast"); t.textContent=L.c_toast; t.classList.add("show");
+    $("toastTxt").textContent=L.c_toast; const t=$("toast"); t.classList.add("show");
     setTimeout(()=>t.classList.remove("show"), 3500);
   }, 1200);
 };
 </script>
-  <div class="toast" id="toast"></div>
-<div style="text-align:center;margin:8px 0 20px"><a style="color:#66717d;font-size:.85rem" href="dashboard.html" id="dashLink">📊 shelter dashboard →</a></div>
 </body>
 </html>
